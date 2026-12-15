@@ -1,0 +1,115 @@
+import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
+import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { SquadStore } from '../core/squad-store';
+import { summarize, summarizeByMap } from '../core/stats';
+import { MapNamePipe } from '../shared/map-name-pipe';
+import { StatCard } from '../shared/stat-card';
+import { StateMessage } from '../shared/state-message';
+
+@Component({
+  imports: [DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage],
+  template: `
+    @if (store.status() === 'loading') {
+      <app-state-message heading="Loading player…" />
+    } @else if (store.status() === 'error') {
+      <app-state-message
+        kind="error"
+        heading="This player didn't load"
+        [detail]="store.loadError()"
+        action="Try again"
+        (acted)="store.load()"
+      />
+    } @else if (player(); as p) {
+      <h1>{{ p.nickname }}</h1>
+      <dl class="cards">
+        <app-stat-card label="ELO" [value]="p.elo" />
+        <app-stat-card label="Win rate" [value]="stats().winRate | percent" />
+        <app-stat-card label="K/D" [value]="stats().kd | number: '1.2-2'" />
+        <app-stat-card label="ADR" [value]="stats().adr | number: '1.1-1'" />
+        <app-stat-card label="Headshots" [value]="stats().headshotRate | percent" />
+      </dl>
+
+      @if (rows().length) {
+        <h2>Maps</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Stats per map">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Map</th>
+                <th scope="col">Matches</th>
+                <th scope="col">Win rate</th>
+                <th scope="col">K/D</th>
+                <th scope="col">ADR</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (map of maps(); track map.map) {
+                <tr>
+                  <th scope="row">{{ map.map | mapName }}</th>
+                  <td>{{ map.games }}</td>
+                  <td>{{ map.winRate | percent }}</td>
+                  <td>{{ map.kd | number: '1.2-2' }}</td>
+                  <td>{{ (map.adr | number: '1.1-1') ?? '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Last {{ recent().length }} matches</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Recent matches">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Match</th>
+                <th scope="col">Date</th>
+                <th scope="col">Result</th>
+                <th scope="col">K / D / A</th>
+                <th scope="col">ADR</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of recent(); track row.match_id) {
+                <tr>
+                  <th scope="row">
+                    <a [routerLink]="['/matches', row.match_id]">{{ row.match.map | mapName }}</a>
+                  </th>
+                  <td>{{ row.match.finished_at | date: 'd MMM, HH:mm' }}</td>
+                  <td [class.win]="row.won" [class.loss]="!row.won">
+                    {{ row.won ? 'Win' : 'Loss' }}
+                    {{ row.team === 1 ? row.match.team1_score : row.match.team2_score }}–{{
+                      row.team === 1 ? row.match.team2_score : row.match.team1_score
+                    }}
+                  </td>
+                  <td>{{ row.kills }} / {{ row.deaths }} / {{ row.assists }}</td>
+                  <td>{{ (row.adr | number: '1.1-1') ?? '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-state-message
+          heading="No matches saved yet"
+          detail="Go to the squad page and press Sync matches."
+        />
+      }
+    } @else {
+      <app-state-message
+        heading="This player isn't in the squad"
+        detail="Check the link, or add them on the squad page."
+      />
+    }
+  `,
+})
+export class PlayerPage {
+  readonly id = input.required<string>(); // from the route
+  protected readonly store = inject(SquadStore);
+
+  protected readonly player = computed(() => this.store.players().find((p) => p.id === this.id()));
+  protected readonly rows = computed(() => this.store.rowsByPlayer().get(this.id()) ?? []);
+  protected readonly stats = computed(() => summarize(this.rows()));
+  protected readonly maps = computed(() => summarizeByMap(this.rows()));
+  protected readonly recent = computed(() => this.rows().slice(0, 20));
+}
