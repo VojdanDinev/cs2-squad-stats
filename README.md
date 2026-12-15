@@ -1,35 +1,24 @@
 # CS2 Squad Stats
 
 Group stats for our CS2 squad, built from our real FACEIT matches.
-Angular 22, Supabase (Postgres + Edge Function), Netlify.
 
-## Setup
+**Live demo:** https://cs2-squad-stats.netlify.app
 
-You need Node 24.15 or newer (or 22.22.3+). Run everything in this folder.
+Built with Angular 22, Supabase (Postgres + Edge Function) and Netlify.
 
-1. **Install:** `npm install`
-2. **Frontend config:** put your Supabase project URL and *publishable* key in
-   `src/environments/environment.ts`. Both are safe to commit.
-3. **Connect Supabase:**
-   ```
-   npx supabase login
-   npx supabase link --project-ref YOUR-PROJECT-REF
-   ```
-   The project ref is the part before `.supabase.co` in the project URL.
-4. **Create the tables:** `npx supabase db push`
-5. **Add the FACEIT key:** in the Supabase dashboard, open Edge Functions, then Secrets,
-   and add `FACEIT_API_KEY`. Never put it in this repo.
-6. **Deploy the sync function:** `npx supabase functions deploy faceit-sync --use-api`
-7. **Run it:** `npm start`, open http://localhost:4200 and add your nickname.
+**Working now:** squad overview, player pages, match scoreboards and syncing from FACEIT.
 
-## Deploy
+**Next:** synergy matrix, filters and charts.
 
-Push to GitHub and import the repo in Netlify. `netlify.toml` already has the build
-settings and the SPA fallback. Then open a `/players/...` link and refresh it.
+Decisions, problems and how I used AI are in [DEVLOG.md](DEVLOG.md).
 
-## Test
+## Pages
 
-`npm test -- --watch=false`
+| Address | What it shows |
+|---|---|
+| `/squad` | Everyone's ELO, level, win rate, K/D, ADR and headshot % |
+| `/players/:id` | One player's stats, maps and last 20 matches |
+| `/matches/:id` | The full scoreboard, with our players highlighted |
 
 ## How it works
 
@@ -45,9 +34,50 @@ settings and the SPA fallback. Then open a `/players/...` link and refresh it.
 | `src/app/pages` | One lazy-loaded component per route |
 | `src/app/shared` | Reusable components and the map name pipe |
 | `supabase/functions/faceit-sync` | The sync, and `parse.ts` for FACEIT's data format |
+| `supabase/migrations` | The database tables and access rules |
+
+## Run it locally
+
+You need Node 24.15 or newer (or 22.22.3+ within version 22).
+
+```
+npm install
+npm start
+```
+
+Open http://localhost:4200. It uses the same database as the live demo.
+
+## Test
+
+```
+npm test -- --watch=false
+```
+
+## Set up your own copy
+
+1. Create a Supabase project. Put its URL and *publishable* key in
+   `src/environments/environment.ts`. Both are safe to commit.
+2. Connect this folder to the project. The project ref is the part of the URL before
+   `.supabase.co`.
+   ```
+   npx supabase login
+   npx supabase link --project-ref YOUR-PROJECT-REF
+   ```
+3. Create the tables:
+   ```
+   npx supabase db push --remote
+   ```
+4. Create a server-side API key in the FACEIT developer portal. In the Supabase dashboard,
+   add it under Edge Functions, Secrets, as `FACEIT_API_KEY`. Never put it in this repo.
+5. Deploy the sync function:
+   ```
+   npx supabase functions deploy faceit-sync --use-api --project-ref YOUR-PROJECT-REF
+   ```
+6. Import the repo in Netlify. `netlify.toml` already has the build settings and the
+   redirect that makes direct links work.
 
 ## Known limits
 
-- There's no login, so anyone with the link can add players (up to 10) or start a sync.
+- There is no login, so anyone with the link can add players (up to 10) or start a sync.
 - Each sync looks at a player's last 50 matches.
-- Remove a player in the Supabase table editor.
+- Players can only be removed in the Supabase table editor.
