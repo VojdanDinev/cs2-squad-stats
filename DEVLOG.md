@@ -63,3 +63,43 @@
 - Filters for date, map and how many of us played.
 - Charts for K/D, ADR, win rate and ELO.
 - More tests. Right now they cover the stats, duplicates and reading FACEIT's data.
+
+## 22 December 2026: Synergy matrix
+
+**What's new**
+
+- A `/synergy` page with a matrix of every pair in the squad. Each cell shows the pair's
+  win rate and how many games they played together on the same team.
+- Cells are green above 50% and red below. Pairs with fewer than 5 games together are faded,
+  because a few games are mostly luck.
+- A Squad | Synergy menu at the top of every page.
+- One new test, so there are now 9.
+
+**How it works**
+
+1. Group all saved match rows by match.
+2. In each match, take every pair of squad players who were on the same team. Players on
+   opposite teams are skipped, because that says nothing about playing together.
+3. For each pair, count the games and the wins.
+
+The two player ids are sorted before they're used as the key, so "Vokle + friend" and
+"friend + Vokle" are counted as one pair. The page uses the same sorting to find each cell.
+The store has a `synergy` computed signal, so the matrix updates by itself after a sync.
+
+**How I used AI**
+
+I wrote the `pairSynergy` function and its test myself. Claude explained the approach,
+suggested sorting the ids and pointed out my errors. Claude also explained how `computed`
+works for the store line. The synergy page came from me and prats from Claude .
+
+**Decisions**
+
+- I count only games where both players were on the same team.
+- For now I fade small samples instead of using the formula from my proposal,
+  (wins + k × squad win rate) / (games + k). I want to see our real numbers first.
+
+**Next**
+
+- Click a pair to see the matches they played together.
+- Filters for date, map and how many of us played.
+- Charts.
