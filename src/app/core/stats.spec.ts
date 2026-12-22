@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { summarize, summarizeByMap } from './stats';
+import { pairSynergy,summarize, summarizeByMap } from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -50,5 +50,26 @@ describe('summarizeByMap', () => {
       ['de_mirage', 2, 0.5],
       ['de_nuke', 1, 1],
     ]);
+  });
+});
+ describe('pairSynergy', () => {
+  it('counts teammates and skips players on opposite teams', () => {
+    const rows = [
+      played('de_nuke', { match_id: 'm1', player_id: 'vokle', team: 1, won: true }),
+      played('de_nuke', { match_id: 'm1', player_id: 'marko', team: 1, won: true }),
+      played('de_nuke', { match_id: 'm2', player_id: 'vokle', team: 1, won: false }),
+      played('de_nuke', { match_id: 'm2', player_id: 'marko', team: 1, won: false }),
+      // m3: Ana and Vokle are opponents, so it must not count
+      played('de_nuke', { match_id: 'm3', player_id: 'vokle', team: 1, won: true }),
+      played('de_nuke', { match_id: 'm3', player_id: 'ana', team: 2, won: false }),
+      played('de_nuke', { match_id: 'm4', player_id: 'vokle', team: 1, won: true }),
+      played('de_nuke', { match_id: 'm4', player_id: 'ana', team: 1, won: true }),
+    ];
+
+    const result = pairSynergy(rows);
+
+    expect(result.length).toBe(2);
+    expect(result.find((p) => p.a === 'marko' && p.b === 'vokle')).toMatchObject({ games: 2, wins: 1 });
+    expect(result.find((p) => p.a === 'ana' && p.b === 'vokle')).toMatchObject({ games: 1, wins: 1 });
   });
 });
