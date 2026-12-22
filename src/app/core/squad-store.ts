@@ -1,6 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { PlayedMatch, Player, SyncProgress } from './models';
 import { SquadApi } from './squad-api';
+import { pairSynergy } from './stats';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -28,6 +29,7 @@ export class SquadStore {
   readonly syncFailed = this._syncFailed.asReadonly();
 
   readonly squadIds = computed(() => new Set(this._players().map((player) => player.id)));
+  readonly synergy = computed(() => pairSynergy(this._rows()));
   readonly rowsByPlayer = computed(() => {
     const groups = new Map<string, PlayedMatch[]>();
     for (const player of this._players()) groups.set(player.id, []);

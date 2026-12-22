@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/squad-page').then((m) => m.SquadPage),
   },
   {
+    path: 'synergy',
+    title: 'Synergy | CS2 Squad Stats',
+    loadComponent: () => import('./pages/synergy-page').then((m) => m.SynergyPage),
+  },
+  {
     path: 'players/:id',
     title: 'Player | CS2 Squad Stats',
     loadComponent: () => import('./pages/player-page').then((m) => m.PlayerPage),
