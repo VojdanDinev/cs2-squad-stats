@@ -147,3 +147,27 @@ export function filterRows(rows: PlayedMatch[], filters: Filters): PlayedMatch[]
     return true;
   });
 }
+export interface DaySummary extends Summary {
+  day: string;
+}
+/** One summary per day played, oldest first, for the charts. */
+export function summarizeByDay(rows: PlayedMatch[]): DaySummary[] {
+  const groups = new Map<string, PlayedMatch[]>();
+
+  // Group rows by day
+  for (const row of rows) {
+    const day = row.match.finished_at.slice(0, 10);
+
+    if (!groups.has(day)) {
+      groups.set(day, []);
+    }
+
+    groups.get(day)!.push(row);
+  }
+
+  // Build summaries and sort oldest first
+  return Array.from(groups, ([day, group]) => ({
+    day,
+    ...summarize(group),
+  })).sort((a, b) => a.day.localeCompare(b.day));
+}

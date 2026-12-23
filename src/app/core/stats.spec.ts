@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap } from './stats';
+import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap , summarizeByDay} from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -113,5 +113,27 @@ describe('filterRows', () => {
 
   it('keeps only matches with enough of us', () => {
     expect(ids(filterRows(rows, { ...NO_FILTERS, minSquad: 2 }))).toEqual(['m1', 'm1']);
+  });
+});
+
+describe('summarizeByDay', () => {
+  it('makes one summary per day, oldest first', () => {
+    const late = played('de_nuke', { match_id: 'm1' });
+    late.match = { ...late.match, finished_at: '2026-12-15T20:00:00Z' };
+
+    const early1 = played('de_nuke', { match_id: 'm2', won: false });
+    early1.match = { ...early1.match, finished_at: '2026-12-01T18:00:00Z' };
+
+    const early2 = played('de_nuke', { match_id: 'm3' });
+    early2.match = { ...early2.match, finished_at: '2026-12-01T21:00:00Z' };
+
+    const days = summarizeByDay([late, early1, early2]);
+
+    expect(days.length).toBe(2);
+    expect(days[0].day).toBe('2026-12-01');
+    expect(days[1].day).toBe('2026-12-15');
+
+    expect(days[0].games).toBe(2);
+    expect(days[0].winRate).toBeCloseTo(0.5);
   });
 });

@@ -2,14 +2,15 @@ import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SquadStore } from '../core/squad-store';
-import { summarize, summarizeByMap } from '../core/stats';
+import { summarize, summarizeByDay, summarizeByMap } from '../core/stats';
+import { ChartCard } from '../shared/chart-card';
 import { MapNamePipe } from '../shared/map-name-pipe';
 import { StatCard } from '../shared/stat-card';
 import { StateMessage } from '../shared/state-message';
 import { FilterBar } from '../shared/filter-bar';
 
 @Component({
-  imports: [DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage, FilterBar],
+  imports: [ChartCard, DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage, FilterBar],
   template: `
     @if (store.status() === 'loading') {
       <app-state-message heading="Loading player…" />
@@ -58,6 +59,20 @@ import { FilterBar } from '../shared/filter-bar';
             </tbody>
           </table>
         </div>
+        <h2>Over time</h2>
+        <div class="charts">
+          <app-chart-card title="K/D per day" [labels]="dayLabels()" [values]="kdByDay()" valueFormat="decimal" valueHeader="K/D" />
+          <app-chart-card title="ADR per day" [labels]="dayLabels()" [values]="adrByDay()" valueHeader="ADR" />
+          <app-chart-card
+            title="Win rate per map"
+            type="bar"
+            [labels]="mapLabels()"
+            [values]="winRateByMap()"
+            valueFormat="percent"
+            labelHeader="Map"
+            valueHeader="Win rate"
+          />
+        </div>
 
         <h2>Last {{ recent().length }} matches</h2>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Recent matches">
@@ -104,6 +119,9 @@ import { FilterBar } from '../shared/filter-bar';
       />
     }
   `,
+    styles: `
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+  `,
 })
 export class PlayerPage {
   readonly id = input.required<string>(); // from the route
@@ -114,4 +132,17 @@ export class PlayerPage {
   protected readonly stats = computed(() => summarize(this.rows()));
   protected readonly maps = computed(() => summarizeByMap(this.rows()));
   protected readonly recent = computed(() => this.rows().slice(0, 20));
+  
+  // Chart data
+  private readonly mapName = new MapNamePipe();
+  protected readonly days = computed(() => summarizeByDay(this.rows()));
+  protected readonly dayLabels = computed(() =>
+    this.days().map((d) =>
+      new Date(`${d.day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    ),
+  );
+  protected readonly kdByDay = computed(() => this.days().map((d) => d.kd));
+  protected readonly adrByDay = computed(() => this.days().map((d) => d.adr));
+  protected readonly mapLabels = computed(() => this.maps().map((m) => this.mapName.transform(m.map)));
+  protected readonly winRateByMap = computed(() => this.maps().map((m) => m.winRate));
 }
