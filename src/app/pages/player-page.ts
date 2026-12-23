@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input,resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SquadStore } from '../core/squad-store';
 import { summarize, summarizeByDay, summarizeByMap } from '../core/stats';
@@ -8,6 +8,7 @@ import { MapNamePipe } from '../shared/map-name-pipe';
 import { StatCard } from '../shared/stat-card';
 import { StateMessage } from '../shared/state-message';
 import { FilterBar } from '../shared/filter-bar';
+import { SquadApi } from '../core/squad-api';
 
 @Component({
   imports: [ChartCard, DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage, FilterBar],
@@ -72,6 +73,16 @@ import { FilterBar } from '../shared/filter-bar';
             labelHeader="Map"
             valueHeader="Win rate"
           />
+                    @if (eloPoints().length) {
+            <app-chart-card
+              title="ELO at each sync"
+              [labels]="eloLabels()"
+              [values]="eloValues()"
+              valueFormat="integer"
+              labelHeader="Synced"
+              valueHeader="ELO"
+            />
+          }
         </div>
 
         <h2>Last {{ recent().length }} matches</h2>
@@ -145,4 +156,28 @@ export class PlayerPage {
   protected readonly adrByDay = computed(() => this.days().map((d) => d.adr));
   protected readonly mapLabels = computed(() => this.maps().map((m) => this.mapName.transform(m.map)));
   protected readonly winRateByMap = computed(() => this.maps().map((m) => m.winRate));
+
+    // ELO history, loaded from the database when the page opens
+  private readonly api = inject(SquadApi);
+
+  protected readonly elo = resource({
+    params: () => this.id(),
+    loader: ({ params }) => this.api.eloHistory(params),
+  });
+
+  /** The loaded snapshots, or an empty list while loading or after an error. */
+  protected readonly eloPoints = computed(() => (this.elo.hasValue() ? this.elo.value() : []));
+
+  protected readonly eloLabels = computed(() =>
+    this.eloPoints().map((s) =>
+      new Date(s.recorded_at).toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    ),
+  );
+
+  protected readonly eloValues = computed(() => this.eloPoints().map((s) => s.elo));
 }

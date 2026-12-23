@@ -49,7 +49,20 @@ export class SquadApi {
     if (error) throw new Error('Could not load this match from the database.');
     return data as FullMatch | null;
   }
+  
+  /** One player's saved ELO values, oldest first. */
+  async eloHistory(playerId: string): Promise<{ elo: number; recorded_at: string }[]> {
+    const { data, error } = await this.db
+      .from('elo_snapshots')
+      .select('elo, recorded_at')
+      .eq('player_id', playerId)
+      .order('recorded_at', { ascending: true });
 
+    if (error) throw new Error('Could not load the ELO history.');
+
+    return data;
+
+  }
   addPlayer(nickname: string): Promise<{ id: string; nickname: string }> {
     return this.callFunction({ action: 'add', nickname });
   }

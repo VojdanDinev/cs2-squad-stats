@@ -3,7 +3,7 @@ import { Chart, registerables } from 'chart.js';
 
 Chart.register(...registerables);
 
-export type ValueFormat = 'percent' | 'decimal' | 'number';
+export type ValueFormat = 'percent' | 'decimal' | 'number'| 'integer';
 
 /** One chart with a hover tooltip, plus the same data as a table for screen readers. */
 @Component({
@@ -69,6 +69,7 @@ export class ChartCard {
     if (value === null || value === undefined) return '–';
     if (this.valueFormat() === 'percent') return `${Math.round(value * 100)}%`;
     if (this.valueFormat() === 'decimal') return value.toFixed(2);
+    if (this.valueFormat() === 'integer') return Math.round(value).toString();
     return value.toFixed(1);
   }
 

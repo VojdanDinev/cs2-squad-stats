@@ -103,6 +103,7 @@ works for the store line. The synergy page came from me and prats from Claude .
 - Click a pair to see the matches they played together.
 - Filters for date, map and how many of us played.
 - Charts.
+
 ## 23 December 2026: Small-sample correction and filters
 
 **Feedback**
@@ -154,3 +155,55 @@ component.
 - Dates use UTC, so a match that ends after midnight in Skopje counts as the day before.
 
 **Tests:** 14 passing.
+
+## 23 December 2026 : Charts
+
+Tonight I added charts to the player page, which was the last thing my professor asked for.
+There's a new "Over time" section with four charts: K/D per day, ADR per day, win rate per
+map, and ELO at each sync. Under every chart there's a "Show as a table" link with the same
+numbers, so it also works with a screen reader or the keyboard.
+
+The first three charts change with the filters, so if I pick Mirage I only see my Mirage
+games. The ELO chart doesn't, because FACEIT doesn't give ELO per match. The app saves my
+ELO every time I sync, so that chart just shows every saved value.
+
+**How it works**
+
+I wrote `summarizeByDay`, which groups a player's matches by day and runs `summarize` on
+each day, so the numbers are calculated the same way as on the rest of the site. The charts
+use a reusable `ChartCard` component. When a filter changes, its inputs change and an
+`effect()` redraws the chart. The ELO history comes from the `elo_snapshots` table through a
+`resource`, so it loads again when I open another player.
+
+**Why I did it this way**
+
+I went with Chart.js instead of ECharts because it's smaller and I only needed four simple
+charts. At first the lines were curved, but the curves dipped between points to values that
+weren't really there, so I switched to straight lines. I also kept K/D and ADR in separate
+charts, because they're on completely different scales.
+
+**How I used AI**
+
+I wrote `summarizeByDay` and its test. For the ELO, Claude gave me the `eloHistory` method
+with TODOs and I filled them in, but I used the wrong table name (`player_elo_history`
+instead of `elo_snapshots`) and Claude caught it. I also wrote the `resource` that loads the
+ELO. I first read the id from the route snapshot with the name `playerId`, but the parameter
+is called `id`, and a snapshot doesn't update when you switch players, so I changed it to use
+the `id` input instead. Claude wrote the `ChartCard` component and the chart code on the
+player page.
+
+**What went wrong**
+
+I got an email that I'd used half of my Netlify credits. The free plan gives 300 credits a
+month and every deploy costs 15, so I'd already used 10 deploys by pushing after every small
+change. Now I commit often but only push about once a day, after testing everything locally.
+
+**Things to keep in mind**
+
+- On a lot of days I only played one or two matches, so the daily lines jump around a lot.
+- The ELO chart only starts on 15 December, when I started syncing, and it's flat because I
+  haven't played since.
+- The map bars don't show how many games each map has. The Maps table above does, and some
+  maps show 100% from just a couple of games.
+
+All 15 tests pass.
