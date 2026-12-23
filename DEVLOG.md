@@ -103,3 +103,54 @@ works for the store line. The synergy page came from me and prats from Claude .
 - Click a pair to see the matches they played together.
 - Filters for date, map and how many of us played.
 - Charts.
+## 23 December 2026: Small-sample correction and filters
+
+**Feedback**
+
+My professor gave me 45 points so far and asked for the small-sample correction, filters and
+charts. There was no change request.
+
+**Small-sample correction**
+
+- A plain win rate is misleading for pairs with few games. Now the matrix shows an adjusted
+  rate: (wins + k × squad win rate) / (games + k), with k = 10. The squad win rate is all
+  pairs' wins divided by all their games.
+- Example from our data: Filjano2K + micooluja lost all 4 games together. Raw that's 0%,
+  adjusted it's 33%. Filjano2K + RAMIZsoBMW have 29 games, so they only move from 31% to 35%.
+  Pairs with 40 or more games barely change.
+- **Decision:** I kept the adjusted rate as the main number and the colour, and show the raw
+  rate and the number of games under it, so both are visible. Pairs with fewer than 5 games
+  are still faded.
+
+**Filters**
+
+- Filters for date, map and how many of us played. They're on the squad, player and synergy
+  pages, and they stay set when you switch pages.
+- `filterRows` is a plain function with tests. The store keeps the chosen filters in a
+  private signal and changes them with `setFilters`, which makes a new object instead of
+  changing the old one. `rowsByPlayer` and `synergy` use the filtered rows, so every page
+  updates by itself.
+- The map list always uses all matches, so a map doesn't disappear from the dropdown when
+  another filter is set.
+
+**How I used AI**
+
+I wrote `adjustedWinRate`, the squad win rate, `filterRows`, `setFilters` and their tests,
+with Claude explaining each step and checking my code. Claude rewrote my `filterRows` test
+to check which matches are left instead of only how many. Claude wrote the filter bar
+component.
+
+**Problems**
+
+- After my change, the synergy matrix showed the same value in several columns. The cell
+  had been pasted 4 times, so each pair made 4 cells and pushed the columns out of place.
+- `this.filters` couldn't be updated because it's the read-only view. Inside the store I
+  have to change `this._filters`.
+- Copilot showed suggested code that looked typed but wasn't, so Angular said
+  `app-filter-bar` was unknown. I now accept or type suggestions on purpose.
+
+**Known limits**
+
+- Dates use UTC, so a match that ends after midnight in Skopje counts as the day before.
+
+**Tests:** 14 passing.
