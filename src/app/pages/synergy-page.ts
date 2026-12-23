@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { PercentPipe } from '@angular/common';
 import { SquadStore } from '../core/squad-store';
-import { PairStats } from '../core/stats';
+import { adjustedWinRate, PairStats } from '../core/stats';
 import { StateMessage } from '../shared/state-message';
 
 /** Fewer games than this and the win rate is shown faded, as it says little. */
@@ -28,8 +28,9 @@ const MIN_GAMES = 5;
       @default {
         @if (store.players().length > 1) {
           <p class="muted intro">
-            Win rate of each pair when they played on the same team. Pairs with fewer than
-            {{ minGames }} games together are faded.
+                        Win rate of each pair on the same team, adjusted for small samples: pairs with few
+            games are pulled toward the squad average of {{ squadWinRate() | percent }}. Pairs with
+            fewer than {{ minGames }} games together are faded.
           </p>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Pair synergy">
             <table>
@@ -54,13 +55,13 @@ const MIN_GAMES = 5;
                       } @else {
                         @let pair = pairOf(row.id, col.id);
                         @if (pair && pair.games) {
-                          <td
-                            [class.good]="pair.wins / pair.games > 0.5"
-                            [class.bad]="pair.wins / pair.games < 0.5"
+                                                    <td
+                            [class.good]="rate(pair) > 0.5"
+                            [class.bad]="rate(pair) < 0.5"
                             [class.faded]="pair.games < minGames"
                           >
-                            <span class="rate">{{ pair.wins / pair.games | percent }}</span>
-                            <span class="games">{{ pair.games }} {{ pair.games === 1 ? 'game' : 'games' }}</span>
+                            <span class="rate">{{ rate(pair) | percent }}</span>
+                            <span class="games">{{ pair.games }} {{ pair.games === 1 ? 'game' : 'games' }} · raw {{ pair.wins / pair.games | percent }}</span>
                           </td>
                         } @else {
                           <td class="empty">
@@ -106,6 +107,22 @@ const MIN_GAMES = 5;
 export class SynergyPage {
   protected readonly store = inject(SquadStore);
   protected readonly minGames = MIN_GAMES;
+  /** Wins / games over all pairs, used as the average to pull small samples toward. */
+protected readonly squadWinRate = computed(() => {
+  let wins = 0;
+  let games = 0;
+
+  for (const pair of this.store.synergy()) {
+    wins += pair.wins;
+    games += pair.games;
+  }
+
+  return games ? wins / games : 0.5;
+});
+
+protected rate(pair: PairStats): number {
+  return adjustedWinRate(pair, this.squadWinRate());
+}
 
   private readonly pairs = computed(() => {
     const byKey = new Map<string, PairStats>();
