@@ -99,3 +99,51 @@ export function pairSynergy(rows: PlayedMatch[]): PairStats[] {
 export function adjustedWinRate(pair: PairStats,squadWinRate:number,k=10): number {
   return (pair.wins + k * squadWinRate) / (pair.games + k);
 }
+
+export interface Filters {
+  from: string | null;
+  to: string | null;
+  map: string | null;
+  minSquad: number;
+}
+
+export const NO_FILTERS: Filters = {
+  from: null,
+  to: null,
+  map: null,
+  minSquad: 1,
+};
+
+/** Keeps only the rows that match every filter. */
+export function filterRows(rows: PlayedMatch[], filters: Filters): PlayedMatch[] {
+  // TODO 1: Count squad players per match.
+  const squadCounts = new Map<string, number>();
+
+  for (const row of rows) {
+    const matchId = row.match_id;
+    squadCounts.set(matchId, (squadCounts.get(matchId) ?? 0) + 1);
+  }
+
+  return rows.filter((row) => {
+    const day = row.match.finished_at.slice(0, 10);
+
+    // TODO 2: Apply filters.
+    if (filters.map !== null && row.match.map !== filters.map) {
+      return false;
+    }
+
+    if (filters.from !== null && day < filters.from) {
+      return false;
+    }
+
+    if (filters.to !== null && day > filters.to) {
+      return false;
+    }
+
+    if ((squadCounts.get(row.match_id) ?? 0) < filters.minSquad) {
+      return false;
+    }
+
+    return true;
+  });
+}

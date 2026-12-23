@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { adjustedWinRate, pairSynergy, summarize, summarizeByMap } from './stats';
+import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap } from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -83,3 +83,35 @@ describe('adjustedWinRate', () => {
   });
 });
 
+describe('filterRows', () => {
+  // m1: Vokle and Marko on Mirage, 1 December. m2: Vokle alone on Nuke, 15 December.
+  const rows = [
+    played('de_mirage', { match_id: 'm1', player_id: 'vokle' }),
+    played('de_mirage', { match_id: 'm1', player_id: 'marko' }),
+    played('de_nuke', { match_id: 'm2', player_id: 'vokle' }),
+  ];
+
+  rows[0].match = { ...rows[0].match, id: 'm1', finished_at: '2026-12-01T20:00:00Z' };
+  rows[1].match = rows[0].match;
+  rows[2].match = { ...rows[2].match, id: 'm2', finished_at: '2026-12-15T20:00:00Z' };
+
+  /** The match IDs of the rows that are left, to check which rows survived. */
+  const ids = (filtered: typeof rows) => filtered.map((r) => r.match_id);
+
+  it('keeps everything with no filters', () => {
+    expect(ids(filterRows(rows, NO_FILTERS))).toEqual(['m1', 'm1', 'm2']);
+  });
+
+  it('filters by map', () => {
+    expect(ids(filterRows(rows, { ...NO_FILTERS, map: 'de_nuke' }))).toEqual(['m2']);
+  });
+
+  it('filters by date', () => {
+    expect(ids(filterRows(rows, { ...NO_FILTERS, from: '2026-12-10' }))).toEqual(['m2']);
+    expect(ids(filterRows(rows, { ...NO_FILTERS, to: '2026-12-10' }))).toEqual(['m1', 'm1']);
+  });
+
+  it('keeps only matches with enough of us', () => {
+    expect(ids(filterRows(rows, { ...NO_FILTERS, minSquad: 2 }))).toEqual(['m1', 'm1']);
+  });
+});
