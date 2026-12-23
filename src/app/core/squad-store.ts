@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { PlayedMatch, Player, SyncProgress } from './models';
 import { SquadApi } from './squad-api';
-import { pairSynergy } from './stats';
+import { filterRows, Filters, NO_FILTERS, pairSynergy } from './stats';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -20,6 +20,7 @@ export class SquadStore {
   private readonly _progress = signal<SyncProgress | null>(null);
   private readonly _syncMessage = signal('');
   private readonly _syncFailed = signal(false);
+  private readonly _filters = signal<Filters>(NO_FILTERS);
 
   readonly players = this._players.asReadonly();
   readonly status = this._status.asReadonly();
@@ -27,18 +28,35 @@ export class SquadStore {
   readonly progress = this._progress.asReadonly();
   readonly syncMessage = this._syncMessage.asReadonly();
   readonly syncFailed = this._syncFailed.asReadonly();
+  readonly filters = this._filters.asReadonly();
+
+  /** The match rows that pass the chosen filters. Every page's stats use these. */
+  readonly filteredRows = computed(() => filterRows(this._rows(), this._filters()));
+
+  /** Every map we've played, for the map dropdown. */
+  readonly maps = computed(() => [...new Set(this._rows().map((row) => row.match.map))].sort());
 
   readonly squadIds = computed(() => new Set(this._players().map((player) => player.id)));
-  readonly synergy = computed(() => pairSynergy(this._rows()));
+  readonly synergy = computed(() => pairSynergy(this.filteredRows()));
   readonly rowsByPlayer = computed(() => {
     const groups = new Map<string, PlayedMatch[]>();
     for (const player of this._players()) groups.set(player.id, []);
-    for (const row of this._rows()) groups.get(row.player_id)?.push(row);
+    for (const row of this.filteredRows()) groups.get(row.player_id)?.push(row);
     return groups;
   });
 
   constructor() {
     void this.load();
+  }
+  setFilters(filters: Partial<Filters>): void {
+    this._filters.update((current) => ({
+      ...current,
+      ...filters,
+    }));
+  }
+
+  clearFilters(): void {
+    this._filters.set(NO_FILTERS);
   }
 
   async load(): Promise<void> {

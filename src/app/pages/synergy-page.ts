@@ -3,14 +3,16 @@ import { PercentPipe } from '@angular/common';
 import { SquadStore } from '../core/squad-store';
 import { adjustedWinRate, PairStats } from '../core/stats';
 import { StateMessage } from '../shared/state-message';
+import { FilterBar } from '../shared/filter-bar';
 
 /** Fewer games than this and the win rate is shown faded, as it says little. */
 const MIN_GAMES = 5;
 
 @Component({
-  imports: [PercentPipe, StateMessage],
+  imports: [PercentPipe, StateMessage, FilterBar],
   template: `
     <div class="page-head"><h1>Synergy</h1></div>
+    <app-filter-bar />
 
     @switch (store.status()) {
       @case ('loading') {

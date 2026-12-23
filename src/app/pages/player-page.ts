@@ -6,9 +6,10 @@ import { summarize, summarizeByMap } from '../core/stats';
 import { MapNamePipe } from '../shared/map-name-pipe';
 import { StatCard } from '../shared/stat-card';
 import { StateMessage } from '../shared/state-message';
+import { FilterBar } from '../shared/filter-bar';
 
 @Component({
-  imports: [DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage],
+  imports: [DatePipe, DecimalPipe, MapNamePipe, PercentPipe, RouterLink, StatCard, StateMessage, FilterBar],
   template: `
     @if (store.status() === 'loading') {
       <app-state-message heading="Loading player…" />
@@ -22,6 +23,7 @@ import { StateMessage } from '../shared/state-message';
       />
     } @else if (player(); as p) {
       <h1>{{ p.nickname }}</h1>
+      <app-filter-bar />
       <dl class="cards">
         <app-stat-card label="ELO" [value]="p.elo" />
         <app-stat-card label="Win rate" [value]="stats().winRate | percent" />

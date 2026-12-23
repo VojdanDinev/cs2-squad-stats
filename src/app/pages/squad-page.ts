@@ -4,9 +4,10 @@ import { AddPlayer } from '../shared/add-player';
 import { PlayerRow } from '../shared/player-row';
 import { StateMessage } from '../shared/state-message';
 import { SyncBanner } from '../shared/sync-banner';
+import { FilterBar } from '../shared/filter-bar';
 
 @Component({
-  imports: [AddPlayer, PlayerRow, StateMessage, SyncBanner],
+    imports: [AddPlayer, PlayerRow, StateMessage, SyncBanner, FilterBar],
   template: `
     <div class="page-head">
       <h1>Squad</h1>
@@ -14,6 +15,8 @@ import { SyncBanner } from '../shared/sync-banner';
         <app-sync-banner />
       }
     </div>
+    <app-filter-bar /> 
+        
 
     @switch (store.status()) {
       @case ('loading') {
