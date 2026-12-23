@@ -60,38 +60,42 @@ export interface PairStats {
 }
 
 export function pairSynergy(rows: PlayedMatch[]): PairStats[] {
-  const matches= new Map<string, PlayedMatch[]>();
-  for (const row of rows){
-    if (!matches.has(row.match_id)){
+  const matches = new Map<string, PlayedMatch[]>();
+  for (const row of rows) {
+    if (!matches.has(row.match_id)) {
       matches.set(row.match_id, []);
     }
     matches.get(row.match_id)!.push(row);
   }
 
   const pairs = new Map<string, PairStats>();
-for (const matchRows of matches.values()){
-  for (let i = 0; i < matchRows.length; i++){
-    for (let j = i + 1; j < matchRows.length; j++){
-      const rowA = matchRows[i];
-      const rowB = matchRows[j];
+  for (const matchRows of matches.values()) {
+    for (let i = 0; i < matchRows.length; i++) {
+      for (let j = i + 1; j < matchRows.length; j++) {
+        const rowA = matchRows[i];
+        const rowB = matchRows[j];
 
-      if (rowA.team !== rowB.team) continue;
+        if (rowA.team !== rowB.team) continue;
 
-      const [a,b]=[rowA.player_id, rowB.player_id].sort();
-      const key=`${a}|${b}`;
-      if (!pairs.has(key)){
-        pairs.set(key, { a, b, games: 0, wins: 0 });
+        const [a, b] = [rowA.player_id, rowB.player_id].sort();
+        const key = `${a}|${b}`;
+        if (!pairs.has(key)) {
+          pairs.set(key, { a, b, games: 0, wins: 0 });
+        }
+        const pair = pairs.get(key)!;
+        pair.games++;
+        if (rowA.won) {
+          pair.wins++;
+
+        }
       }
-      const pair = pairs.get(key)!;
-      pair.games++;
-      if (rowA.won){
-        pair.wins++;
 
-      }
+
     }
-      
-    
   }
+  return [...pairs.values()];
 }
-return[...pairs.values()];
+
+export function adjustedWinRate(pair: PairStats,squadWinRate:number,k=10): number {
+  return (pair.wins + k * squadWinRate) / (pair.games + k);
 }

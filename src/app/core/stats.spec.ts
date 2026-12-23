@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { pairSynergy,summarize, summarizeByMap } from './stats';
+import { adjustedWinRate, pairSynergy, summarize, summarizeByMap } from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -73,3 +73,13 @@ describe('summarizeByMap', () => {
     expect(result.find((p) => p.a === 'ana' && p.b === 'vokle')).toMatchObject({ games: 1, wins: 1 });
   });
 });
+
+
+describe('adjustedWinRate', () => {
+  it('pulls a small sample toward the squad average', () => {
+    const pair = { a: 'ana', b: 'vokle', games: 3, wins: 3 };
+
+    expect(adjustedWinRate(pair, 0.5)).toBeCloseTo(0.615);
+  });
+});
+
