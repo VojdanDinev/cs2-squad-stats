@@ -38,6 +38,16 @@ export class SquadStore {
 
   readonly squadIds = computed(() => new Set(this._players().map((player) => player.id)));
   readonly synergy = computed(() => pairSynergy(this.filteredRows()));
+    /** Wins / games over all pairs, used as the average to pull small samples toward. */
+  readonly squadWinRate = computed(() => {
+    let wins = 0;
+    let games = 0;
+    for (const pair of this.synergy()) {
+      wins += pair.wins;
+      games += pair.games;
+    }
+    return games ? wins / games : 0.5;
+  });
   readonly rowsByPlayer = computed(() => {
     const groups = new Map<string, PlayedMatch[]>();
     for (const player of this._players()) groups.set(player.id, []);

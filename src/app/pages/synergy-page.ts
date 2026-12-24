@@ -109,22 +109,11 @@ const MIN_GAMES = 5;
 export class SynergyPage {
   protected readonly store = inject(SquadStore);
   protected readonly minGames = MIN_GAMES;
-  /** Wins / games over all pairs, used as the average to pull small samples toward. */
-protected readonly squadWinRate = computed(() => {
-  let wins = 0;
-  let games = 0;
-
-  for (const pair of this.store.synergy()) {
-    wins += pair.wins;
-    games += pair.games;
+  /** The squad's average win rate, shared with the player page through the store. */
+  protected readonly squadWinRate = this.store.squadWinRate;
+  protected rate(pair: PairStats): number {
+    return adjustedWinRate(pair, this.squadWinRate());
   }
-
-  return games ? wins / games : 0.5;
-});
-
-protected rate(pair: PairStats): number {
-  return adjustedWinRate(pair, this.squadWinRate());
-}
 
   private readonly pairs = computed(() => {
     const byKey = new Map<string, PairStats>();

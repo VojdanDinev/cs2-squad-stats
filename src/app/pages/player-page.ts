@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { Component, computed, inject, input,resource } from '@angular/core';
+import { Component, computed, inject, input, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SquadStore } from '../core/squad-store';
-import { summarize, summarizeByDay, summarizeByMap } from '../core/stats';
+import { summarize, summarizeByDay, summarizeByMap, teammatesOf } from '../core/stats';
 import { ChartCard } from '../shared/chart-card';
 import { MapNamePipe } from '../shared/map-name-pipe';
 import { StatCard } from '../shared/stat-card';
@@ -60,6 +60,31 @@ import { SquadApi } from '../core/squad-api';
             </tbody>
           </table>
         </div>
+                @if (teammates().length) {
+          <h2>Best teammates</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Best teammates">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Teammate</th>
+                  <th scope="col">Win rate</th>
+                  <th scope="col">Games together</th>
+                  <th scope="col">Raw</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of teammates(); track t.id) {
+                  <tr>
+                    <th scope="row"><a [routerLink]="['/players', t.id]">{{ nicknameOf(t.id) }}</a></th>
+                    <td [class.win]="t.rate > 0.5" [class.loss]="t.rate < 0.5">{{ t.rate | percent }}</td>
+                    <td>{{ t.games }}</td>
+                    <td>{{ t.wins / t.games | percent }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
         <h2>Over time</h2>
         <div class="charts">
           <app-chart-card title="K/D per day" [labels]="dayLabels()" [values]="kdByDay()" valueFormat="decimal" valueHeader="K/D" />
@@ -130,7 +155,7 @@ import { SquadApi } from '../core/squad-api';
       />
     }
   `,
-    styles: `
+  styles: `
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
   `,
 })
@@ -143,7 +168,7 @@ export class PlayerPage {
   protected readonly stats = computed(() => summarize(this.rows()));
   protected readonly maps = computed(() => summarizeByMap(this.rows()));
   protected readonly recent = computed(() => this.rows().slice(0, 20));
-  
+
   // Chart data
   private readonly mapName = new MapNamePipe();
   protected readonly days = computed(() => summarizeByDay(this.rows()));
@@ -157,7 +182,7 @@ export class PlayerPage {
   protected readonly mapLabels = computed(() => this.maps().map((m) => this.mapName.transform(m.map)));
   protected readonly winRateByMap = computed(() => this.maps().map((m) => m.winRate));
 
-    // ELO history, loaded from the database when the page opens
+  // ELO history, loaded from the database when the page opens
   private readonly api = inject(SquadApi);
 
   protected readonly elo = resource({
@@ -180,4 +205,15 @@ export class PlayerPage {
   );
 
   protected readonly eloValues = computed(() => this.eloPoints().map((s) => s.elo));
+
+  // Teammates, best adjusted win rate first
+  protected readonly teammates = computed(() =>
+    teammatesOf(this.store.synergy(), this.id(), this.store.squadWinRate()),
+  );
+
+  protected nicknameOf(id: string): string {
+    return this.store.players().find((p) => p.id === id)?.nickname ?? id;
+  }
 }
+
+

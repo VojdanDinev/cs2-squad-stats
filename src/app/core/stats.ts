@@ -171,3 +171,31 @@ export function summarizeByDay(rows: PlayedMatch[]): DaySummary[] {
     ...summarize(group),
   })).sort((a, b) => a.day.localeCompare(b.day));
 }
+export interface Teammate {
+  id: string;
+  games: number;
+  wins: number;
+  rate: number;
+}
+
+/** A player's teammates from the synergy pairs, best adjusted win rate first. */
+export function teammatesOf(
+  pairs: PairStats[],
+  playerId: string,
+  squadWinRate: number,
+): Teammate[] {
+  return pairs
+    //  Keep only pairs containing this player
+    .filter((pair) => pair.a === playerId || pair.b === playerId)
+
+    //  Convert pairs into teammates
+    .map((pair) => ({
+      id: pair.a === playerId ? pair.b : pair.a,
+      games: pair.games,
+      wins: pair.wins,
+      rate: adjustedWinRate(pair, squadWinRate),
+    }))
+
+    // Sort highest adjusted win rate first
+    .sort((a, b) => b.rate - a.rate);
+}

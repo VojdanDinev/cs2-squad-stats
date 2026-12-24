@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap , summarizeByDay} from './stats';
+import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap , summarizeByDay, teammatesOf} from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -135,5 +135,19 @@ describe('summarizeByDay', () => {
 
     expect(days[0].games).toBe(2);
     expect(days[0].winRate).toBeCloseTo(0.5);
+  });
+});
+
+describe('teammatesOf', () => {
+  it("lists a player's teammates, best first", () => {
+    const pairs = [
+      { a: 'ana', b: 'vokle', games: 20, wins: 15 },
+      { a: 'marko', b: 'vokle', games: 20, wins: 5 },
+      { a: 'ana', b: 'marko', games: 20, wins: 10 },
+    ];
+
+    const result = teammatesOf(pairs, 'vokle', 0.5);
+
+    expect(result.map((teammate) => teammate.id)).toEqual(['ana', 'marko']);
   });
 });
