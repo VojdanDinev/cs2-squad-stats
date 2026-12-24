@@ -207,3 +207,50 @@ change. Now I commit often but only push about once a day, after testing everyth
   maps show 100% from just a couple of games.
 
 All 15 tests pass.
+
+## 24 December 2026: Finishing the proposal
+
+My professor gave me 66 points and said the project is on track and the DEVLOG is excellent.
+The only thing to fix was to remove the finished TODO comments from `stats.ts` and format it,
+so I did that first.
+
+**What's new**
+
+- **Best teammates** on every player page. It lists everyone the player has played with on
+  the same team, sorted by the adjusted win rate, with the raw rate and the number of games
+  next to it.
+- **The synergy matrix is clickable.** Clicking a cell, or pressing Enter on it, shows every
+  match that pair played together on the same team, with links to the scoreboards. Clicking
+  it again or pressing Close hides the list, and the list follows the filters too.
+- **The matrix is now its own component**, `SynergyMatrix`. It gets the players, pairs and
+  squad win rate as inputs and sends the clicked pair out as an output, so it doesn't depend
+  on the store.
+- **A component test for the filter bar.** It uses a fake store, so it doesn't need the
+  database, and checks that picking a map reaches the store and that "Clear filters" only
+  works when a filter is set.
+- **Long chart tables scroll** instead of making the page really long. The map table doesn't,
+  because it only has a few rows.
+- **The Angular MCP server works in VS Code** through `.vscode/mcp.json`. The project started
+  with a config for OpenAI Codex in `.codex/config.toml`, which my editor doesn't read.
+
+**How it works**
+
+I moved the squad win rate into the store, so the synergy page and the player page use the
+same number. `teammatesOf` takes the synergy pairs and picks out one player's partners, and
+`matchesTogether` finds the matches where two players were on the same team.
+
+**How I used AI**
+
+I wrote `teammatesOf`, `matchesTogether` and their tests, and the checks in the filter bar
+test, with Claude giving me the outline and checking my code. Claude wrote the
+`SynergyMatrix` component, the new synergy page, the setup of the filter bar test, the
+scrolling tables and the MCP config.
+
+**What went wrong**
+
+- I forgot to save `stats.ts`, so the build said `teammatesOf` didn't exist. I turned on Auto
+  Save in VS Code.
+- Copilot kept suggesting changes in files where they didn't belong, so now I ignore
+  suggestions I didn't ask for.
+
+All 19 tests pass, in 3 test files.
