@@ -1,5 +1,5 @@
 import { PlayedMatch } from './models';
-import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap , summarizeByDay, teammatesOf} from './stats';
+import { adjustedWinRate, filterRows, NO_FILTERS, pairSynergy, summarize, summarizeByMap , summarizeByDay, teammatesOf, matchesTogether} from './stats';
 
 function played(map: string, values: Partial<PlayedMatch>, rounds = 20): PlayedMatch {
   return {
@@ -149,5 +149,34 @@ describe('teammatesOf', () => {
     const result = teammatesOf(pairs, 'vokle', 0.5);
 
     expect(result.map((teammate) => teammate.id)).toEqual(['ana', 'marko']);
+  });
+});
+describe('matchesTogether', () => {
+  it('finds matches where both were on the same team, newest first', () => {
+    const rows = [
+      played('de_nuke', { match_id: 'm1', player_id: 'vokle', team: 1 }),
+      played('de_nuke', { match_id: 'm1', player_id: 'ana', team: 1 }),
+      played('de_nuke', { match_id: 'm2', player_id: 'vokle', team: 1 }),
+      played('de_nuke', { match_id: 'm2', player_id: 'ana', team: 2 }),
+      played('de_nuke', { match_id: 'm3', player_id: 'vokle', team: 2 }),
+      played('de_nuke', { match_id: 'm3', player_id: 'ana', team: 2 }),
+    ];
+
+    rows[0].match = rows[1].match = {
+      ...rows[0].match,
+      id: 'm1',
+      finished_at: '2026-12-01T20:00:00Z',
+    };
+
+    rows[4].match = rows[5].match = {
+      ...rows[4].match,
+      id: 'm3',
+      finished_at: '2026-12-10T20:00:00Z',
+    };
+
+    const result = matchesTogether(rows, 'vokle', 'ana');
+
+    expect(result.map((row) => row.match_id)).toEqual(['m3', 'm1']);
+    expect(result.every((row) => row.player_id === 'vokle')).toBe(true);
   });
 });

@@ -199,3 +199,17 @@ export function teammatesOf(
     // Sort highest adjusted win rate first
     .sort((a, b) => b.rate - a.rate);
 }
+
+/** Matches where both players were on the same team, newest first. Returns player a's row for each. */
+export function matchesTogether(rows: PlayedMatch[], a: string, b: string): PlayedMatch[] {
+  // b's team in each of b's matches
+  const bMatches = new Map<string, number>();
+  for (const row of rows) {
+    if (row.player_id === b) bMatches.set(row.match_id, row.team);
+  }
+
+  // a's rows where b was on the same team
+  return rows
+    .filter((row) => row.player_id === a && bMatches.get(row.match_id) === row.team)
+    .sort((x, y) => new Date(y.match.finished_at).getTime() - new Date(x.match.finished_at).getTime());
+}
