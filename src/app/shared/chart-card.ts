@@ -16,7 +16,7 @@ export type ValueFormat = 'percent' | 'decimal' | 'number'| 'integer';
       </div>
       <details>
         <summary>Show as a table</summary>
-        <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="title() + ' as a table'">
+                <div class="table-scroll" [class.limited]="scrollTable()" tabindex="0" role="region" [attr.aria-label]="title() + ' as a table'">
           <table>
             <thead>
               <tr>
@@ -45,6 +45,9 @@ export type ValueFormat = 'percent' | 'decimal' | 'number'| 'integer';
     details { margin-top: 0.75rem; font-size: 0.875rem; }
     summary { cursor: pointer; color: var(--muted); }
     table { margin-top: 0.5rem; }
+    .limited { max-height: 16rem; overflow-y: auto; }
+    .limited thead th { position: sticky; top: 0; background: var(--surface); }
+
   `,
 })
 export class ChartCard {
@@ -55,6 +58,7 @@ export class ChartCard {
   readonly valueFormat = input<ValueFormat>('number');
   readonly labelHeader = input('Day');
   readonly valueHeader = input('Value');
+    readonly scrollTable = input(true);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private chart?: Chart;

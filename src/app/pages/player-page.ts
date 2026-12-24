@@ -97,6 +97,7 @@ import { SquadApi } from '../core/squad-api';
             valueFormat="percent"
             labelHeader="Map"
             valueHeader="Win rate"
+            [scrollTable]="false"
           />
                     @if (eloPoints().length) {
             <app-chart-card
