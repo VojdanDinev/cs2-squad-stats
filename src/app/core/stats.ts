@@ -96,7 +96,7 @@ export function pairSynergy(rows: PlayedMatch[]): PairStats[] {
   return [...pairs.values()];
 }
 
-export function adjustedWinRate(pair: PairStats,squadWinRate:number,k=10): number {
+export function adjustedWinRate(pair: PairStats, squadWinRate: number, k = 10): number {
   return (pair.wins + k * squadWinRate) / (pair.games + k);
 }
 
@@ -116,7 +116,7 @@ export const NO_FILTERS: Filters = {
 
 /** Keeps only the rows that match every filter. */
 export function filterRows(rows: PlayedMatch[], filters: Filters): PlayedMatch[] {
-  // TODO 1: Count squad players per match.
+  // Count squad players per match.
   const squadCounts = new Map<string, number>();
 
   for (const row of rows) {
@@ -127,7 +127,7 @@ export function filterRows(rows: PlayedMatch[], filters: Filters): PlayedMatch[]
   return rows.filter((row) => {
     const day = row.match.finished_at.slice(0, 10);
 
-    // TODO 2: Apply filters.
+    // Apply filters.
     if (filters.map !== null && row.match.map !== filters.map) {
       return false;
     }
